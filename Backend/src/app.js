@@ -7,9 +7,11 @@ const app = express()
 app.use(express.json())
 app.use(cookieParser())
 app.use(cors({
-    origin: "https://yt-genai-2.onrender.com",
-    credentials: true
-}))
+    origin: "https://yt-genai-2.onrender.com", // Aapka Frontend ka URL
+    credentials: true, // Ye line sabse zaroori hai!
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
 /* require all the routes here */
 const authRouter = require("./routes/auth.routes")
