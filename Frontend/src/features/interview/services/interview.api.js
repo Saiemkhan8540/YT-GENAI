@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: "https://yt-genai-1-p9o7.onrender.com",
+    baseURL: "http://localhost:3000",
     withCredentials: true,
 })
 
