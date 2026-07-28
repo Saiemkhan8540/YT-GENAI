@@ -7,7 +7,7 @@ const app = express()
 app.use(express.json())
 app.use(cookieParser())
 app.use(cors({
-    origin: "http://localhost:5173", // Aapka Frontend ka URL
+    origin: process.env.FRONTEND_URL || "http://localhost:5173", // Aapka Frontend ka URL
     credentials: true, // Ye line sabse zaroori hai!
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"]
