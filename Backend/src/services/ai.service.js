@@ -1,7 +1,10 @@
 const { GoogleGenAI } = require("@google/genai")
 const { z } = require("zod")
-const { zodToJsonSchema } = require("zod-to-json-schema")
 const puppeteer = require("puppeteer")
+
+if (!process.env.GOOGLE_GENAI_API_KEY) {
+    console.warn("GOOGLE_GENAI_API_KEY is not configured. Gemini requests will fail.")
+}
 
 const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
@@ -35,7 +38,7 @@ const interviewReportSchema = z.object({
 
 /**
  * Tries each model in MODELS in order. For each model, retries a couple of
- * times on 503 (overloaded) with backoff before moving to the next model.
+ * times on transient API errors with backoff before moving to the next model.
  */
 async function callGeminiWithRetry(requestFn, retriesPerModel = 2) {
     let lastError = null
@@ -46,18 +49,25 @@ async function callGeminiWithRetry(requestFn, retriesPerModel = 2) {
                 return await requestFn(model)
             } catch (err) {
                 lastError = err
-                const isOverloaded = err?.status === 503
+                const status = err?.status || err?.response?.status
                 const isLastAttemptForThisModel = attempt === retriesPerModel
+                const isTransient = [429, 500, 502, 503, 504].includes(status)
+                const canTryFallback = isTransient || status === 404
 
-                if (isOverloaded && !isLastAttemptForThisModel) {
+                console.error(`Gemini request failed for ${model}:`, {
+                    status,
+                    message: err?.message,
+                })
+
+                if (isTransient && !isLastAttemptForThisModel) {
                     const waitMs = 1000 * (attempt + 1)
-                    console.warn(`${model} overloaded (503). Retrying in ${waitMs}ms... (attempt ${attempt + 1}/${retriesPerModel})`)
+                    console.warn(`${model} temporarily unavailable. Retrying in ${waitMs}ms... (attempt ${attempt + 1}/${retriesPerModel})`)
                     await new Promise(resolve => setTimeout(resolve, waitMs))
                     continue
                 }
 
-                if (isOverloaded && isLastAttemptForThisModel) {
-                    console.warn(`${model} still overloaded after retries. Trying next model if available...`)
+                if (canTryFallback) {
+                    console.warn(`${model} failed. Trying the next model if available...`)
                     break // move to next model in MODELS
                 }
 
@@ -71,6 +81,10 @@ async function callGeminiWithRetry(requestFn, retriesPerModel = 2) {
 
 async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
 
+    if (!process.env.GOOGLE_GENAI_API_KEY) {
+        throw new Error("Server configuration error: GOOGLE_GENAI_API_KEY is missing")
+    }
+
     const prompt = `Generate an interview report for a candidate with the following details:
                         Resume: ${resume}
                         Self Description: ${selfDescription}
@@ -83,12 +97,14 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
-                responseSchema: zodToJsonSchema(interviewReportSchema),
+                // Use Zod 4's built-in JSON Schema converter. zod-to-json-schema
+                // is for Zod 3 and can produce an invalid schema with Zod 4.
+                responseSchema: z.toJSONSchema(interviewReportSchema),
             }
         })
     )
 
-    return JSON.parse(response.text)
+    return interviewReportSchema.parse(JSON.parse(response.text))
 }
 
 async function generatePdfFromHtml(htmlContent) {
@@ -114,6 +130,10 @@ async function generatePdfFromHtml(htmlContent) {
 
 async function generateResumePdf({ resume, selfDescription, jobDescription }) {
 
+    if (!process.env.GOOGLE_GENAI_API_KEY) {
+        throw new Error("Server configuration error: GOOGLE_GENAI_API_KEY is missing")
+    }
+
     const resumePdfSchema = z.object({
         html: z.string().describe("The HTML content of the resume which can be converted to PDF using any library like puppeteer")
     })
@@ -137,12 +157,12 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
-                responseSchema: zodToJsonSchema(resumePdfSchema),
+                responseSchema: z.toJSONSchema(resumePdfSchema),
             }
         })
     )
 
-    const jsonContent = JSON.parse(response.text)
+    const jsonContent = resumePdfSchema.parse(JSON.parse(response.text))
 
     const pdfBuffer = await generatePdfFromHtml(jsonContent.html)
 

@@ -39,11 +39,16 @@ async function generateInterViewReportController(req, res) {
         });
 
     } catch (error) {
-        console.error("FULL ERROR DETAILS:", error);
-        const status = error?.status === 503 ? 503 : 500;
+        console.error("Interview report generation failed:", {
+            status: error?.status || error?.response?.status,
+            message: error?.message,
+            stack: error?.stack,
+        });
+        const providerStatus = error?.status || error?.response?.status;
+        const status = [429, 500, 502, 503, 504].includes(providerStatus) ? 503 : 500;
         const message = status === 503
-            ? "AI service is busy right now. Please try again in a moment."
-            : error.message;
+            ? "AI service is temporarily unavailable. Please try again in a moment."
+            : "Could not generate the interview report. Check the backend logs for details.";
         res.status(status).json({ message });
     }
 }
