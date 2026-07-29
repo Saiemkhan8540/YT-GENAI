@@ -10,9 +10,9 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
 })
 
-// Gemini 2.5 Flash-Lite is not available to new API users. Keep a current
-// model as the fallback so a temporary primary-model failure can recover.
-const MODELS = [ "gemini-3.5-flash", "gemini-3.1-flash-lite" ] // primary, then fallback
+// Gemini 3.1 Flash-Lite is a current low-latency model. It avoids the retired
+// 2.5 model and is better suited to an interactive request than a heavier model.
+const MODELS = [ "gemini-3.1-flash-lite" ]
 
 const interviewReportSchema = z.object({
     matchScore: z.number().describe("A score between 0 and 100 indicating how well the candidate's profile matches the job describe"),
@@ -42,7 +42,7 @@ const interviewReportSchema = z.object({
  * Tries each model in MODELS in order. For each model, retries a couple of
  * times on transient API errors with backoff before moving to the next model.
  */
-async function callGeminiWithRetry(requestFn, retriesPerModel = 2) {
+async function callGeminiWithRetry(requestFn, retriesPerModel = 0) {
     let lastError = null
 
     for (const model of MODELS) {
@@ -81,6 +81,25 @@ async function callGeminiWithRetry(requestFn, retriesPerModel = 2) {
     throw lastError // all models exhausted
 }
 
+async function requestWithTimeout(requestFn, timeoutMs = 45000) {
+    let timeoutId
+
+    try {
+        return await Promise.race([
+            requestFn(),
+            new Promise((_, reject) => {
+                timeoutId = setTimeout(() => {
+                    const error = new Error("Gemini did not respond within 45 seconds")
+                    error.status = 504
+                    reject(error)
+                }, timeoutMs)
+            }),
+        ])
+    } finally {
+        clearTimeout(timeoutId)
+    }
+}
+
 async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
 
     if (!process.env.GOOGLE_GENAI_API_KEY) {
@@ -94,7 +113,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 `
 
     const response = await callGeminiWithRetry((model) =>
-        ai.models.generateContent({
+        requestWithTimeout(() => ai.models.generateContent({
             model,
             contents: prompt,
             config: {
@@ -103,7 +122,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
                 // is for Zod 3 and can produce an invalid schema with Zod 4.
                 responseSchema: z.toJSONSchema(interviewReportSchema),
             }
-        })
+        }))
     )
 
     return interviewReportSchema.parse(JSON.parse(response.text))
@@ -154,14 +173,14 @@ async function generateResumePdf({ resume, selfDescription, jobDescription }) {
                     `
 
     const response = await callGeminiWithRetry((model) =>
-        ai.models.generateContent({
+        requestWithTimeout(() => ai.models.generateContent({
             model,
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
                 responseSchema: z.toJSONSchema(resumePdfSchema),
             }
-        })
+        }))
     )
 
     const jsonContent = resumePdfSchema.parse(JSON.parse(response.text))
