@@ -141,7 +141,10 @@ async function generatePdfFromHtml(htmlContent) {
         // These packages are required only in Render. Keeping the imports here
         // lets `npm run dev` work locally even before they are installed.
         const puppeteerCore = require("puppeteer-core")
-        const chromium = require("@sparticuz/chromium")
+        const chromiumModule = require("@sparticuz/chromium")
+        // Recent @sparticuz/chromium releases expose the class as `default`
+        // in CommonJS; older releases export it directly.
+        const chromium = chromiumModule.default || chromiumModule
 
         browser = await puppeteerCore.launch({
             args: chromium.args,
