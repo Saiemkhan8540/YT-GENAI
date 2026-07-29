@@ -129,9 +129,30 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 }
 
 async function generatePdfFromHtml(htmlContent) {
-    const browser = await puppeteer.launch({
-        args: [ "--no-sandbox", "--disable-setuid-sandbox" ]
-    })
+    // Render does not provide a system Chrome installation. Use the compact
+    // Chromium runtime in production, while retaining normal Puppeteer for
+    // local development on macOS/Windows.
+    const isRender = Boolean(
+        process.env.RENDER || process.env.RENDER_SERVICE_ID || process.env.RENDER_EXTERNAL_URL
+    )
+    let browser
+
+    if (isRender) {
+        // These packages are required only in Render. Keeping the imports here
+        // lets `npm run dev` work locally even before they are installed.
+        const puppeteerCore = require("puppeteer-core")
+        const chromium = require("@sparticuz/chromium")
+
+        browser = await puppeteerCore.launch({
+            args: chromium.args,
+            executablePath: await chromium.executablePath(),
+            headless: chromium.headless,
+        })
+    } else {
+        browser = await puppeteer.launch({
+            args: [ "--no-sandbox", "--disable-setuid-sandbox" ]
+        })
+    }
     const page = await browser.newPage();
     await page.setContent(htmlContent, { waitUntil: "networkidle0" })
 
