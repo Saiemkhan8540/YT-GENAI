@@ -59,15 +59,37 @@ const RoadMapDay = ({ day }) => (
 // ── Main Component ────────────────────────────────────────────────────────────
 const Interview = () => {
     const [ activeNav, setActiveNav ] = useState('technical')
+    const [ loadError, setLoadError ] = useState('')
     const { report, getReportById, loading, getResumePdf } = useInterview()
     const { interviewId } = useParams()
+    const navigate = useNavigate()
 
     useEffect(() => {
+        let isCurrent = true
+
         if (interviewId) {
-            getReportById(interviewId)
+            getReportById(interviewId).catch((error) => {
+                if (isCurrent) {
+                    setLoadError(error?.code === 'ECONNABORTED'
+                        ? 'The server took too long to respond. Please try again.'
+                        : 'Could not load this interview plan. Please try again.')
+                }
+            })
+        }
+
+        return () => {
+            isCurrent = false
         }
     }, [ interviewId ])
 
+    if (loadError) {
+        return (
+            <main className='loading-screen'>
+                <h1>{loadError}</h1>
+                <button className='generate-btn' onClick={() => navigate('/')}>Back to home</button>
+            </main>
+        )
+    }
 
 
     if (loading || !report) {
