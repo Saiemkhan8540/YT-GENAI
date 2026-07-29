@@ -10,7 +10,9 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
 })
 
-const MODELS = [ "gemini-3.5-flash", "gemini-2.5-flash-lite" ] // primary, then fallback
+// Gemini 2.5 Flash-Lite is not available to new API users. Keep a current
+// model as the fallback so a temporary primary-model failure can recover.
+const MODELS = [ "gemini-3.5-flash", "gemini-3.1-flash-lite" ] // primary, then fallback
 
 const interviewReportSchema = z.object({
     matchScore: z.number().describe("A score between 0 and 100 indicating how well the candidate's profile matches the job describe"),
