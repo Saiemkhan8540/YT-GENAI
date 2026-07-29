@@ -121,12 +121,17 @@ async function generateResumePdfController(req, res) {
         res.send(pdfBuffer);
 
     } catch (error) {
-        console.error("FULL ERROR DETAILS:", error);
-        const status = error?.status === 503 ? 503 : 500;
+        console.error("Resume PDF generation failed:", {
+            status: error?.status || error?.response?.status,
+            message: error?.message,
+            stack: error?.stack,
+        });
+        const providerStatus = error?.status || error?.response?.status;
+        const status = [429, 500, 502, 503, 504].includes(providerStatus) ? 503 : 500;
         const message = status === 503
             ? "AI service is busy right now. Please try again in a moment."
-            : error.message;
-        res.status(status).json({ message });
+            : "Could not create the resume PDF.";
+        res.status(status).json({ message, detail: error?.message });
     }
 }
 

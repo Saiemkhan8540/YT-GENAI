@@ -69,7 +69,21 @@ const Interview = () => {
             await getResumePdf(interviewId)
         } catch (error) {
             console.error("Resume download failed:", error)
-            alert("Could not create the resume PDF. Please try again in a moment.")
+            let message = "Could not create the resume PDF. Please try again in a moment."
+
+            try {
+                // The PDF endpoint normally returns a Blob, including when it
+                // returns a JSON error. Decode that JSON for a useful message.
+                const errorBody = error?.response?.data
+                if (errorBody instanceof Blob) {
+                    const payload = JSON.parse(await errorBody.text())
+                    message = payload.detail || payload.message || message
+                }
+            } catch {
+                // Keep the safe fallback message if the response was not JSON.
+            }
+
+            alert(message)
         }
     }
 
