@@ -35,7 +35,12 @@ const Home = () => {
             const data = await generateReport({ jobDescription, selfDescription, resumeFile })
             navigate(`/interview/${data._id}`)
         } catch (error) {
-            alert("Failed to generate your interview plan. The AI service may be busy right now — please try again in a moment.")
+            const serverMessage = error?.response?.data?.detail || error?.response?.data?.message
+            const timeoutMessage = error?.code === 'ECONNABORTED'
+                ? "The server took too long to respond. Please try again."
+                : null
+
+            alert(serverMessage || timeoutMessage || "Failed to generate your interview plan. Please try again.")
         }
     }
 

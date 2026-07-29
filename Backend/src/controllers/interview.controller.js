@@ -49,7 +49,10 @@ async function generateInterViewReportController(req, res) {
         const message = status === 503
             ? "AI service is temporarily unavailable. Please try again in a moment."
             : "Could not generate the interview report. Check the backend logs for details.";
-        res.status(status).json({ message });
+        // `message` is safe for users; `detail` lets the frontend show the
+        // concrete configuration/validation error instead of a misleading
+        // generic "AI busy" alert.
+        res.status(status).json({ message, detail: error?.message });
     }
 }
 
