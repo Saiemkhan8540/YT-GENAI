@@ -1,20 +1,31 @@
-.button{
-
+.button {
     border: none;
     outline: none;
     padding-inline: 1.5rem;
-    padding-block: 0.75rem;
-    border-radius: 1rem;
+    padding-block: 0.8rem;
+    border-radius: 0.6rem;
     cursor: pointer;
+    font: inherit;
+    font-weight: 600;
 
-    transition: all 0.3s ease-in-out;
+    transition: all 0.2s ease-in-out;
 
-    &.primary-button{
-        background-color: #e1034d;
+    &.primary-button {
+        background: linear-gradient(135deg, #ff2d78 0%, #d4155f 100%);
         color: white;
+
+        &:hover {
+            box-shadow: 0 6px 20px rgba(255, 45, 120, 0.3);
+            transform: translateY(-1px);
+        }
     }
 
-    &:active{
-        transform: scale(0.9);
+    &:focus-visible {
+        outline: 2px solid rgba(255, 45, 120, 0.6);
+        outline-offset: 2px;
+    }
+
+    &:active {
+        transform: scale(0.97);
     }
 }

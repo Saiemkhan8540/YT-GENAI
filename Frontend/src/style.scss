@@ -1,8 +1,8 @@
 @use "./style/button.scss";
 
 * {
-    margin: 0%;
-    padding: 0%;
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
 }
 
@@ -10,11 +10,38 @@ html,
 body,
 #root {
     width: 100%;
-    background-color: #161616;
-    color: whitesmoke;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    background-color: #0d1117;
+    color: #e6edf3;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
-.highlight{
-    color: #d20d3b;
+html {
+    scroll-behavior: smooth;
+}
+
+::selection {
+    background: rgba(255, 45, 120, 0.35);
+}
+
+.highlight {
+    color: #ff2d78;
+}
+
+.spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #2a3348;
+    border-top-color: #ff2d78;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 2s; }
+    * { transition: none !important; }
 }

@@ -469,3 +469,90 @@
         border-color: rgba($severity-low, 0.25);
     }
 }
+// ── Resume generation overlay ─────────────────────────────────────────────────
+.resume-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(13, 17, 23, 0.75);
+    backdrop-filter: blur(6px);
+    animation: overlay-in 0.25s ease-out;
+
+    &__card {
+        width: 100%;
+        max-width: 380px;
+        padding: 2rem 1.75rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.9rem;
+        text-align: center;
+        background-color: $bg-card;
+        border: 1px solid $border-color;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba($accent, 0.08);
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: $text-primary;
+        }
+    }
+
+    &__step {
+        min-height: 1.4em;
+        font-size: 0.9rem;
+        color: $accent-alt;
+        animation: step-in 0.35s ease-out;
+    }
+
+    &__steps {
+        display: flex;
+        gap: 0.4rem;
+        list-style: none;
+        width: 100%;
+
+        li {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background-color: $border-color;
+            transition: background-color 0.4s;
+
+            &.is-done {
+                background: linear-gradient(90deg, $accent, $accent-alt);
+            }
+        }
+    }
+
+    &__hint {
+        font-size: 0.78rem;
+        color: $text-muted;
+        line-height: 1.5;
+    }
+}
+
+.spinner--lg {
+    width: 52px;
+    height: 52px;
+    border-width: 4px;
+}
+
+.generate-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@keyframes overlay-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes step-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

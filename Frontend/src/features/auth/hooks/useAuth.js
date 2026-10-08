@@ -2,6 +2,10 @@ import { useContext } from "react";
 import { AuthContext } from "../auth.context"; // Adjust path if needed
 import { login, register, logout } from "../services/auth.api"; // Adjust path if needed
 
+const getErrorMessage = (err, fallback) =>
+    err?.response?.data?.message ||
+    (err?.code === "ERR_NETWORK" ? "Cannot reach the server. Please try again." : fallback);
+
 export const useAuth = () => {
     const context = useContext(AuthContext);
 
@@ -19,6 +23,7 @@ export const useAuth = () => {
             setUser(data.user);
         } catch (err) {
             console.error(err);
+            return getErrorMessage(err, "Login failed. Check your email and password.");
         } finally {
             setLoading(false);
         }
@@ -31,6 +36,7 @@ export const useAuth = () => {
             setUser(data.user);
         } catch (err) {
             console.error(err);
+            return getErrorMessage(err, "Registration failed. Please try again.");
         } finally {
             setLoading(false);
         }
